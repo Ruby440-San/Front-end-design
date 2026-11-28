@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPortal - Admin Attendance Dashboard (DB Connected)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F4F7F5; color: #1F2D27; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #DCE6DF; border-radius: 3px; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+    </style>
+</head>
+<body class="h-full bg-[#F4F7F5] text-[#1F2D27] flex overflow-hidden selection:bg-[#6B7F5B] selection:text-white">
+
+    <!-- ================= DESKTOP SIDEBAR (>= 1024px) ================= -->
+    <aside class="hidden lg:flex flex-col w-64 bg-white border-r border-[#DCE6DF] z-30 shrink-0">
+        <!-- Brand / Logo -->
+        <div class="h-16 px-6 border-b border-[#DCE6DF] flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-2xl bg-[#6B7F5B] text-white flex items-center justify-center font-bold text-lg shadow-md">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm tracking-tight text-[#1F2D27]">EduPortal</h1>
+                <span class="text-[10px] text-[#6B7F5B] font-bold">Administrator Panel</span>
+            </div>
+        </div>
+
+        <!-- Sidebar Navigation Links -->
+        <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto custom-scrollbar">
+            <button onclick="switchView('dashboard')" id="side-btn-dashboard" class="side-nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-bold text-xs bg-[#6B7F5B]/15 text-[#6B7F5B] transition-all">
+                <i class="fa-solid fa-chart-pie w-5 text-center text-sm"></i>
+                <span>Admin Dashboard</span>
+            </button>
+            <button onclick="switchView('students')" id="side-btn-students" class="side-nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-medium text-xs text-[#1F2D27]/70 hover:bg-[#DCE6DF]/40 transition-all">
+                <i class="fa-solid fa-user-graduate w-5 text-center text-sm"></i>
+                <span>Student</span>
+            </button>
+            <button onclick="switchView('teachers')" id="side-btn-teachers" class="side-nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-medium text-xs text-[#1F2D27]/70 hover:bg-[#DCE6DF]/40 transition-all">
+                <i class="fa-solid fa-chalkboard-user w-5 text-center text-sm"></i>
+                <span>Teacher</span>
+            </button>
+            <button onclick="switchView('users')" id="side-btn-users" class="side-nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-medium text-xs text-[#1F2D27]/70 hover:bg-[#DCE6DF]/40 transition-all">
+                <i class="fa-solid fa-user-gear w-5 text-center text-sm"></i>
+                <span>Users & Roles</span>
+            </button>
+            <button onclick="switchView('units')" id="side-btn-units" class="side-nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-medium text-xs text-[#1F2D27]/70 hover:bg-[#DCE6DF]/40 transition-all">
+                <i class="fa-solid fa-book-bookmark w-5 text-center text-sm"></i>
+                <span>Learning Units</span>
+            </button>
+            <button onclick="switchView('sessions')" id="side-btn-sessions" class="side-nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-medium text-xs text-[#1F2D27]/70 hover:bg-[#DCE6DF]/40 transition-all">
+                <i class="fa-solid fa-qrcode w-5 text-center text-sm"></i>
+                <span>Attendance Sessions</span>
+            </button>
+            <button onclick="switchView('reports')" id="side-btn-reports" class="side-nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-medium text-xs text-[#1F2D27]/70 hover:bg-[#DCE6DF]/40 transition-all">
+                <i class="fa-solid fa-file-lines w-5 text-center text-sm"></i>
+                <span>Attendances Audit</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar Admin Footer -->
+        <div class="p-4 border-t border-[#DCE6DF]">
+            <div class="flex items-center space-x-3 p-2 rounded-2xl bg-[#F4F7F5]">
+                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150" class="w-9 h-9 rounded-xl object-cover border border-[#DCE6DF]">
+                <div class="min-w-0 flex-1">
+                    <h4 class="text-xs font-bold truncate">System Admin</h4>
+                    <p class="text-[10px] text-[#1F2D27]/60 truncate">admin@eduportal.edu</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT WRAPPER ================= -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <!-- Sticky Top Header -->
+        <header class="sticky top-0 z-40 bg-[#F4F7F5]/90 backdrop-blur-md border-b border-[#DCE6DF] px-4 lg:px-8 py-3.5 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-3 w-full max-w-md">
+                <h1 id="headerTitle" class="font-bold text-lg text-[#1F2D27] tracking-tight shrink-0">Dashboard</h1>
+                <!-- Global Search -->
+                <div class="relative w-full">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#6B7F5B]">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </span>
+                    <input type="text" id="globalSearch" placeholder="Search students, teachers, units, or logs..." class="w-full pl-9 pr-4 py-2 text-xs rounded-2xl bg-white border border-[#DCE6DF] focus:outline-none focus:ring-2 focus:ring-[#6B7F5B] text-[#1F2D27] placeholder-[#1F2D27]/50">
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-3 shrink-0 ml-4">
+                <!-- Notifications -->
+                <div class="relative">
+                    <button onclick="toggleNotifications()" class="w-10 h-10 rounded-2xl bg-white border border-[#DCE6DF] flex items-center justify-center text-[#1F2D27] hover:bg-[#DCE6DF]/50 transition-colors relative">
+                        <i class="fa-regular fa-bell text-sm"></i>
+                        <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#D97706]"></span>
+                    </button>
+                    <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-[#F4F7F5] rounded-3xl shadow-xl border border-[#DCE6DF] py-3 z-50">
+                        <div class="px-4 pb-2 border-b border-[#DCE6DF] flex items-center justify-between">
+                            <h3 class="font-semibold text-xs text-[#1F2D27]">System Alerts</h3>
+                            <span class="text-[10px] text-[#6B7F5B] font-medium cursor-pointer">Mark all read</span>
+                        </div>
+                        <div class="divide-y divide-[#DCE6DF]/50 max-h-64 overflow-y-auto text-xs">
+                            <div class="p-3 hover:bg-[#DCE6DF]/30 flex gap-3">
+                                <i class="fa-solid fa-user-plus text-[#6B7F5B]"></i>
+                                <div><p class="font-medium">New student registration: Alex Latt</p><span class="text-[9px] text-[#1F2D27]/60">10m ago</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Admin Avatar -->
+                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150" alt="Admin" class="w-10 h-10 rounded-2xl object-cover border-2 border-[#DCE6DF]">
+            </div>
+        </header>
+
+        <!-- Scrollable View Container -->
+        <main class="flex-1 overflow-y-auto pb-28 lg:pb-8 pt-6 px-4 lg:px-8 max-w-6xl mx-auto w-full space-y-6 custom-scrollbar">
+
+            <!-- ================= VIEW: DASHBOARD ================= -->
+            <div id="view-dashboard" class="view-section active space-y-6">
+                <!-- Hero Banner with Full Background Photo & Transparent Light Green Overlay -->
+                <div class="relative rounded-lg overflow-hidden bg-cover bg-center p-6 lg:p-10 shadow-lg flex flex-col justify-center min-h-[210px]" style="background-image: url('https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=1200');">
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#000000]/70 via-[#000000]/60 to-[#000000]/40 backdrop-blur-[1px]"></div>
+                    
+                    <div class="relative z-10 space-y-3 max-w-lg text-white">
+                        
+                        <h2 class="text-2xl lg:text-3xl font-bold tracking-tight">System Overview & Analytics</h2>
+                        <p class="text-xs text-white/95 leading-relaxed">
+                            Manage database entities including <code class="bg-black/25 px-1.5 py-0.5 rounded">Users</code>, <code class="bg-black/25 px-1.5 py-0.5 rounded">Learning_units</code>, and <code class="bg-black/25 px-1.5 py-0.5 rounded">Attendance_Sessions</code>.
+                        </p>
+                        <div class="pt-1">
+                            <!-- <button onclick="openUnitModal()" class="px-4 py-2.5 rounded-xl bg-white text-[#1F2D27] font-bold text-xs transition-all shadow-md inline-flex items-center space-x-2 hover:bg-[#F4F7F5]">
+                                <i class="fa-solid fa-plus text-[#6B7F5B]"></i>
+                                <span>Add Learning Unit</span>
+                            </button> -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Metrics Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="p-5 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-[#1F2D27]/60 font-medium">Total Users</p>
+                            <h3 id="statUsers" class="text-lg font-bold mt-1 text-[#1F2D27]">156</h3>
+                            <span class="text-[10px] font-semibold text-[#6B7F5B]">Students & Teachers</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-[#6B7F5B]/15 text-[#6B7F5B] flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                    </div>
+                    <div class="p-5 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-[#1F2D27]/60 font-medium">Learning Units</p>
+                            <h3 id="statUnits" class="text-lg font-bold mt-1 text-[#1F2D27]">4</h3>
+                            <span class="text-[10px] font-semibold text-[#6B7F5B]">Active Curriculum</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-[#6B7F5B]/15 text-[#6B7F5B] flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-book"></i>
+                        </div>
+                    </div>
+                    <div class="p-5 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-[#1F2D27]/60 font-medium">Attendance Sessions</p>
+                            <h3 id="statSessions" class="text-lg font-bold mt-1 text-[#1F2D27]">2</h3>
+                            <span class="text-[10px] font-semibold text-[#D97706]">Active QR codes</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-[#D97706]/15 text-[#D97706] flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </div>
+                    </div>
+                    <div class="p-5 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-[#1F2D27]/60 font-medium">Total Scan Logs</p>
+                            <h3 id="statScans" class="text-lg font-bold mt-1 text-[#1F2D27]">142</h3>
+                            <span class="text-[10px] font-semibold text-[#6B7F5B]">Attendances table</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-[#6B7F5B]/15 text-[#6B7F5B] flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-clipboard-check"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent System Audit Log -->
+                <div class="p-6 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-sm text-[#1F2D27]">Recent Attendance Scans (Attendances table)</h3>
+                        <button onclick="switchView('reports')" class="text-xs font-semibold text-[#6B7F5B] hover:underline">View All Logs</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-[#DCE6DF] text-[#1F2D27]/60 pb-2">
+                                    <th class="pb-3">Log ID</th>
+                                    <th class="pb-3">Student Name</th>
+                                    <th class="pb-3">Session ID</th>
+                                    <th class="pb-3 text-right">Scan Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentScansTable" class="divide-y divide-[#DCE6DF]/40">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: STUDENT INFORMATION ================= -->
+            <div id="view-students" class="view-section space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold tracking-wider text-[#6B7F5B] uppercase">Students Directory</span>
+                        <h2 class="text-2xl font-extrabold text-[#1F2D27]">Student Information</h2>
+                        <p class="text-xs text-[#1F2D27]/70">View enrolled students, student IDs, emails, and attendance rates.</p>
+                    </div>
+                    <button onclick="showToast('Add Student form opened')" class="px-4 py-2 rounded-xl bg-[#6B7F5B] text-white font-semibold text-xs shadow-md">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Register Student
+                    </button>
+                </div>
+                <div class="p-6 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-[#DCE6DF] text-[#1F2D27]/60 pb-2">
+                                <th class="pb-3">Student ID</th>
+                                <th class="pb-3">Full Name</th>
+                                <th class="pb-3">Email</th>
+                                <th class="pb-3">Enrolled Units</th>
+                                <th class="pb-3">Avg. Attendance</th>
+                                <th class="pb-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody" class="divide-y divide-[#DCE6DF]/40">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: TEACHER INFORMATION ================= -->
+            <div id="view-teachers" class="view-section space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold tracking-wider text-[#6B7F5B] uppercase">Faculty & Instructors</span>
+                        <h2 class="text-2xl font-extrabold text-[#1F2D27]">Teacher Information</h2>
+                        <p class="text-xs text-[#1F2D27]/70">View faculty profiles, departments, and assigned learning units.</p>
+                    </div>
+                    <button onclick="showToast('Add Teacher form opened')" class="px-4 py-2 rounded-xl bg-[#6B7F5B] text-white font-semibold text-xs shadow-md">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Add Teacher
+                    </button>
+                </div>
+                <div class="p-6 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-[#DCE6DF] text-[#1F2D27]/60 pb-2">
+                                <th class="pb-3">Teacher ID</th>
+                                <th class="pb-3">Instructor Name</th>
+                                <th class="pb-3">Email</th>
+                                <th class="pb-3">Department</th>
+                                <th class="pb-3">Assigned Units</th>
+                                <th class="pb-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teachersTableBody" class="divide-y divide-[#DCE6DF]/40">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: USERS & ROLES ================= -->
+            <div id="view-users" class="view-section space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold tracking-wider text-[#6B7F5B] uppercase">Users & Students & Teachers</span>
+                        <h2 class="text-2xl font-extrabold text-[#1F2D27]">User Accounts Management</h2>
+                        <p class="text-xs text-[#1F2D27]/70">Manage user roles, credentials, and profile links.</p>
+                    </div>
+                    <button onclick="showToast('User creation modal opened')" class="px-4 py-2 rounded-xl bg-[#6B7F5B] text-white font-semibold text-xs shadow-md">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Add User
+                    </button>
+                </div>
+                <div class="p-6 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-[#DCE6DF] text-[#1F2D27]/60 pb-2">
+                                <th class="pb-3">User ID</th>
+                                <th class="pb-3">Name</th>
+                                <th class="pb-3">Email</th>
+                                <th class="pb-3">Role</th>
+                                <th class="pb-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="divide-y divide-[#DCE6DF]/40">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: LEARNING UNITS ================= -->
+            <div id="view-units" class="view-section space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold tracking-wider text-[#6B7F5B] uppercase">Learning_units & Class_Schedules</span>
+                        <h2 class="text-2xl font-extrabold text-[#1F2D27]">Curriculum & Units</h2>
+                        <p class="text-xs text-[#1F2D27]/70">Configure required attendance percentages and course schedules.</p>
+                    </div>
+                    <button onclick="openUnitModal()" class="px-4 py-2 rounded-xl bg-[#6B7F5B] text-white font-semibold text-xs shadow-md">
+                        <i class="fa-solid fa-plus mr-1"></i> New Learning Unit
+                    </button>
+                </div>
+                <div id="unitsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- ================= VIEW: SESSIONS ================= -->
+            <div id="view-sessions" class="view-section space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold tracking-wider text-[#6B7F5B] uppercase">Attendance_Sessions table</span>
+                        <h2 class="text-2xl font-extrabold text-[#1F2D27]">Active QR Sessions</h2>
+                        <p class="text-xs text-[#1F2D27]/70">Monitor active attendance session codes and expiration times.</p>
+                    </div>
+                    <button onclick="openSessionModal()" class="px-4 py-2 rounded-xl bg-[#6B7F5B] text-white font-semibold text-xs shadow-md">
+                        <i class="fa-solid fa-qrcode mr-1"></i> Create Session
+                    </button>
+                </div>
+                <div class="p-6 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-[#DCE6DF] text-[#1F2D27]/60 pb-2">
+                                <th class="pb-3">Session ID</th>
+                                <th class="pb-3">Learning Unit</th>
+                                <th class="pb-3">Session Code</th>
+                                <th class="pb-3">Expires At</th>
+                                <th class="pb-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionsTableBody" class="divide-y divide-[#DCE6DF]/40">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: REPORTS / AUDIT ================= -->
+            <div id="view-reports" class="view-section space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold tracking-wider text-[#6B7F5B] uppercase">Attendances & Enrollments</span>
+                        <h2 class="text-2xl font-extrabold text-[#1F2D27]">Comprehensive Audit Logs</h2>
+                        <p class="text-xs text-[#1F2D27]/70">Complete history of student scans across all attendance sessions.</p>
+                    </div>
+                    <button onclick="showToast('Audit report exported to CSV successfully!')" class="px-4 py-2 rounded-xl bg-[#1F2D27] text-[#F4F7F5] font-semibold text-xs shadow-md">
+                        <i class="fa-solid fa-download mr-1"></i> Export CSV
+                    </button>
+                </div>
+                <div class="p-6 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-[#DCE6DF] text-[#1F2D27]/60 pb-2">
+                                <th class="pb-3">Attendance ID</th>
+                                <th class="pb-3">Student Name</th>
+                                <th class="pb-3">Session ID</th>
+                                <th class="pb-3 text-right">Scan Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody" class="divide-y divide-[#DCE6DF]/40">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ================= MOBILE TIKTOK-STYLE BOTTOM NAVIGATION (< 1024px) ================= -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 h-20 bg-[#F4F7F5]/95 backdrop-blur-lg border-t border-[#DCE6DF] flex items-center justify-around px-1 shadow-lg">
+        <button onclick="switchView('dashboard')" id="mob-btn-dashboard" class="flex flex-col items-center justify-center flex-1 h-full text-[#6B7F5B] font-bold transition-colors">
+            <i class="fa-solid fa-chart-pie text-base"></i>
+            <span class="text-[10px] mt-1">Home</span>
+        </button>
+        <button onclick="switchView('students')" id="mob-btn-students" class="flex flex-col items-center justify-center flex-1 h-full text-[#1F2D27]/60 font-medium transition-colors">
+            <i class="fa-solid fa-user-graduate text-base"></i>
+            <span class="text-[10px] mt-1">Students</span>
+        </button>
+        <!-- Elevated Center Action Button -->
+        <div class="flex items-center justify-center flex-1 -mt-5">
+            <button onclick="openSessionModal()" class="w-14 h-14 rounded-full bg-[#1F2D27] text-[#F4F7F5] flex items-center justify-center shadow-xl shadow-[#1F2D27]/30 hover:scale-105 transition-transform border-4 border-[#F4F7F5]">
+                <i class="fa-solid fa-qrcode text-xl text-[#6B7F5B]"></i>
+            </button>
+        </div>
+        <button onclick="switchView('teachers')" id="mob-btn-teachers" class="flex flex-col items-center justify-center flex-1 h-full text-[#1F2D27]/60 font-medium transition-colors">
+            <i class="fa-solid fa-chalkboard-user text-base"></i>
+            <span class="text-[10px] mt-1">Teachers</span>
+        </button>
+        <button onclick="switchView('units')" id="mob-btn-units" class="flex flex-col items-center justify-center flex-1 h-full text-[#1F2D27]/60 font-medium transition-colors">
+            <i class="fa-solid fa-book-bookmark text-base"></i>
+            <span class="text-[10px] mt-1">Units</span>
+        </button>
+    </nav>
+
+    <!-- ================= MODAL: ADD LEARNING UNIT ================= -->
+    <div id="unitModal" class="fixed inset-0 z-50 bg-[#1F2D27]/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-[#F4F7F5] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#DCE6DF] space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-base text-[#1F2D27]">Add New Learning Unit</h3>
+                <button onclick="closeUnitModal()" class="w-8 h-8 rounded-full bg-[#DCE6DF] flex items-center justify-center text-[#1F2D27]"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-[#1F2D27] mb-1">Unit Title</label>
+                    <input type="text" id="newUnitTitle" placeholder="e.g. Cloud Computing" class="w-full px-3 py-2 rounded-xl bg-white border border-[#DCE6DF] focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-[#1F2D27] mb-1">Description</label>
+                    <textarea id="newUnitDesc" rows="2" placeholder="Course syllabus summary..." class="w-full px-3 py-2 rounded-xl bg-white border border-[#DCE6DF] focus:outline-none"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-[#1F2D27] mb-1">Required Attendance %</label>
+                    <input type="number" id="newUnitReq" value="80" class="w-full px-3 py-2 rounded-xl bg-white border border-[#DCE6DF] focus:outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeUnitModal()" class="flex-1 py-2.5 rounded-xl bg-[#DCE6DF] text-[#1F2D27] font-semibold text-xs">Cancel</button>
+                <button onclick="createNewUnit()" class="flex-1 py-2.5 rounded-xl bg-[#6B7F5B] text-white font-semibold text-xs hover:bg-[#6B7F5B]/90 shadow-md">Save Unit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CREATE ATTENDANCE SESSION ================= -->
+    <div id="sessionModal" class="fixed inset-0 z-50 bg-[#1F2D27]/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-[#F4F7F5] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#DCE6DF] space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-base text-[#1F2D27]">Create Attendance Session</h3>
+                <button onclick="closeSessionModal()" class="w-8 h-8 rounded-full bg-[#DCE6DF] flex items-center justify-center text-[#1F2D27]"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-[#1F2D27] mb-1">Session Code</label>
+                    <input type="text" id="newSessionCode" value="SESSION-9021" class="w-full px-3 py-2 rounded-xl bg-white border border-[#DCE6DF] focus:outline-none font-mono">
+                </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeSessionModal()" class="flex-1 py-2.5 rounded-xl bg-[#DCE6DF] text-[#1F2D27] font-semibold text-xs">Cancel</button>
+                <button onclick="createNewSession()" class="flex-1 py-2.5 rounded-xl bg-[#6B7F5B] text-white font-semibold text-xs hover:bg-[#6B7F5B]/90 shadow-md">Generate Session</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toast" class="fixed bottom-24 lg:bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-[#1F2D27] text-[#F4F7F5] px-5 py-3 rounded-2xl shadow-xl flex items-center space-x-3 text-xs font-semibold border border-[#6B7F5B]">
+        <i class="fa-solid fa-circle-check text-[#6B7F5B]"></i>
+        <span id="toastMessage">Admin action executed successfully!</span>
+    </div>
+
+    <!-- ================= ADMIN DATABASE MOCK & APP LOGIC ================= -->
+    <script>
+        const adminDb = {
+            users: [
+                { id: 1, name: "System Admin", email: "admin@eduportal.edu", role: "admin" },
+                { id: 5, name: "Dr. Sarah Jenkins", email: "s.jenkins@eduportal.edu", role: "teacher", department: "Computer Science", assigned_units: "Data Structures, Database Systems" },
+                { id: 6, name: "Prof. Michael Chen", email: "m.chen@eduportal.edu", role: "teacher", department: "Mathematics", assigned_units: "Statistics II" },
+                { id: 12, name: "Alex Latt", email: "alex.latt@student.edu", role: "student", student_code: "STU-2026-012", enrolled_units: 3, attendance_rate: "92%" },
+                { id: 13, name: "May Hnin", email: "may.hnin@student.edu", role: "student", student_code: "STU-2026-013", enrolled_units: 4, attendance_rate: "88%" }
+            ],
+            learning_units: [
+                { id: 1, title: "Data Structures", description: "Advanced trees, graphs, and algorithmic complexity.", type: "Core", require_attendance_percent: 80 },
+                { id: 2, title: "Statistics II", description: "Inferential statistics, regression, and probability.", type: "Core", require_attendance_percent: 75 },
+                { id: 3, title: "Database Systems", description: "Relational algebra, SQL normalization, and PDO.", type: "Core", require_attendance_percent: 80 },
+                { id: 4, title: "Web Application Architecture", description: "Full-stack development with Laravel and Vue 3.", type: "Elective", require_attendance_percent: 70 }
+            ],
+            attendance_sessions: [
+                { id: 8841, learning_unit_id: 1, unit_title: "Data Structures", session_code: "DS-2026-A", qr_expire_at: "11:00 AM" },
+                { id: 8842, learning_unit_id: 3, unit_title: "Database Systems", session_code: "DB-301-B", qr_expire_at: "03:30 PM" }
+            ],
+            attendances: [
+                { id: 101, student_name: "Alex Latt", session_id: 8841, scan_at: "Today, 10:18 AM" },
+                { id: 102, student_name: "May Hnin", session_id: 8841, scan_at: "Today, 10:20 AM" },
+                { id: 103, student_name: "Alex Latt", session_id: 8842, scan_at: "Yesterday, 09:05 AM" }
+            ]
+        };
+
+        function renderAdminUI() {
+            // Stats
+            document.getElementById('statUsers').innerText = adminDb.users.length;
+            document.getElementById('statUnits').innerText = adminDb.learning_units.length;
+            document.getElementById('statSessions').innerText = adminDb.attendance_sessions.length;
+            document.getElementById('statScans').innerText = adminDb.attendances.length;
+
+            // Students Table
+            const studentsTable = document.getElementById('studentsTableBody');
+            studentsTable.innerHTML = '';
+            adminDb.users.filter(u => u.role === 'student').forEach(s => {
+                studentsTable.innerHTML += `
+                    <tr class="py-2">
+                        <td class="py-3 font-mono font-semibold text-[#6B7F5B]">${s.student_code || '#' + s.id}</td>
+                        <td class="py-3 font-medium text-[#1F2D27]">${s.name}</td>
+                        <td class="py-3 text-[#1F2D27]/70">${s.email}</td>
+                        <td class="py-3">${s.enrolled_units || 0} Units</td>
+                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-[#6B7F5B]/15 text-[#6B7F5B] font-bold text-[10px]">${s.attendance_rate || '100%'}</span></td>
+                        <td class="py-3 text-right"><button onclick="showToast('Viewing profile for ${s.name}')" class="text-xs text-[#6B7F5B] font-semibold hover:underline">Details</button></td>
+                    </tr>
+                `;
+            });
+
+            // Teachers Table
+            const teachersTable = document.getElementById('teachersTableBody');
+            teachersTable.innerHTML = '';
+            adminDb.users.filter(u => u.role === 'teacher').forEach(t => {
+                teachersTable.innerHTML += `
+                    <tr class="py-2">
+                        <td class="py-3 font-semibold text-[#1F2D27]">#TCH-${t.id}</td>
+                        <td class="py-3 font-medium text-[#1F2D27]">${t.name}</td>
+                        <td class="py-3 text-[#1F2D27]/70">${t.email}</td>
+                        <td class="py-3 text-[#1F2D27]/80">${t.department || 'General'}</td>
+                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-[#6B7F5B]/15 text-[#6B7F5B] font-medium text-[10px]">${t.assigned_units || 'Unassigned'}</span></td>
+                        <td class="py-3 text-right"><button onclick="showToast('Viewing profile for ${t.name}')" class="text-xs text-[#6B7F5B] font-semibold hover:underline">Details</button></td>
+                    </tr>
+                `;
+            });
+
+            // All Users Table
+            const usersTable = document.getElementById('usersTableBody');
+            usersTable.innerHTML = '';
+            adminDb.users.forEach(u => {
+                usersTable.innerHTML += `
+                    <tr class="py-2">
+                        <td class="py-3 font-semibold text-[#1F2D27]">#${u.id}</td>
+                        <td class="py-3 font-medium">${u.name}</td>
+                        <td class="py-3 text-[#1F2D27]/70">${u.email}</td>
+                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-[#6B7F5B]/15 text-[#6B7F5B] font-bold text-[10px] uppercase">${u.role}</span></td>
+                        <td class="py-3 text-right"><button onclick="showToast('Managed user #${u.id}')" class="text-xs text-[#6B7F5B] font-semibold hover:underline">Edit</button></td>
+                    </tr>
+                `;
+            });
+
+            // Learning Units Grid
+            const unitsGrid = document.getElementById('unitsGrid');
+            unitsGrid.innerHTML = '';
+            adminDb.learning_units.forEach(u => {
+                unitsGrid.innerHTML += `
+                    <div class="p-6 rounded-3xl bg-white border border-[#DCE6DF] shadow-sm space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="px-2.5 py-0.5 rounded bg-[#1F2D27] text-white text-[10px] font-bold">${u.type}</span>
+                            <span class="text-xs text-[#6B7F5B] font-semibold">Min ${u.require_attendance_percent}% Att.</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-[#1F2D27]">${u.title}</h4>
+                        <p class="text-xs text-[#1F2D27]/70">${u.description}</p>
+                    </div>
+                `;
+            });
+
+            // Sessions Table
+            const sessionsTable = document.getElementById('sessionsTableBody');
+            sessionsTable.innerHTML = '';
+            adminDb.attendance_sessions.forEach(s => {
+                sessionsTable.innerHTML += `
+                    <tr class="py-2">
+                        <td class="py-3 font-semibold">#${s.id}</td>
+                        <td class="py-3 text-[#1F2D27] font-medium">${s.unit_title}</td>
+                        <td class="py-3 font-mono text-[#6B7F5B] font-bold">${s.session_code}</td>
+                        <td class="py-3 text-[#1F2D27]/70">${s.qr_expire_at}</td>
+                        <td class="py-3 text-right"><button onclick="showToast('Revoked session #${s.id}')" class="text-xs text-rose-600 font-semibold hover:underline">Revoke</button></td>
+                    </tr>
+                `;
+            });
+
+            // Recent Scans & Audit Logs
+            const recentTable = document.getElementById('recentScansTable');
+            const auditTable = document.getElementById('auditTableBody');
+            recentTable.innerHTML = '';
+            auditTable.innerHTML = '';
+
+            adminDb.attendances.forEach(a => {
+                const rowHtml = `
+                    <tr class="py-2">
+                        <td class="py-3 font-semibold">#${a.id}</td>
+                        <td class="py-3 font-medium text-[#1F2D27]">${a.student_name}</td>
+                        <td class="py-3 text-[#1F2D27]/70">Session #${a.session_id}</td>
+                        <td class="py-3 text-right text-[#1F2D27]/60">${a.scan_at}</td>
+                    </tr>
+                `;
+                auditTable.innerHTML += rowHtml;
+            });
+
+            // Show top 3 on dashboard
+            adminDb.attendances.slice(0, 3).forEach(a => {
+                recentTable.innerHTML += `
+                    <tr class="py-2">
+                        <td class="py-3 font-semibold">#${a.id}</td>
+                        <td class="py-3 font-medium text-[#1F2D27]">${a.student_name}</td>
+                        <td class="py-3 text-[#1F2D27]/70">Session #${a.session_id}</td>
+                        <td class="py-3 text-right text-[#1F2D27]/60">${a.scan_at}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + viewName).classList.add('active');
+
+            // Update Desktop Sidebar styles
+            document.querySelectorAll('.side-nav-btn').forEach(btn => {
+                btn.classList.remove('bg-[#6B7F5B]/15', 'text-[#6B7F5B]', 'font-bold');
+                btn.classList.add('text-[#1F2D27]/70', 'font-medium');
+            });
+            const activeSideBtn = document.getElementById('side-btn-' + viewName);
+            if (activeSideBtn) {
+                activeSideBtn.classList.remove('text-[#1F2D27]/70', 'font-medium');
+                activeSideBtn.classList.add('bg-[#6B7F5B]/15', 'text-[#6B7F5B]', 'font-bold');
+            }
+
+            // Update Mobile Bottom Nav styles
+            ['dashboard', 'students', 'teachers', 'units'].forEach(v => {
+                const mobBtn = document.getElementById('mob-btn-' + v);
+                if (mobBtn) {
+                    mobBtn.classList.remove('text-[#6B7F5B]', 'font-bold');
+                    mobBtn.classList.add('text-[#1F2D27]/60', 'font-medium');
+                }
+            });
+            const activeMobBtn = document.getElementById('mob-btn-' + viewName);
+            if (activeMobBtn) {
+                activeMobBtn.classList.remove('text-[#1F2D27]/60', 'font-medium');
+                activeMobBtn.classList.add('text-[#6B7F5B]', 'font-bold');
+            }
+
+            const titles = {
+                dashboard: 'Dashboard',
+                students: 'Student Info',
+                teachers: 'Teacher Info',
+                users: 'Users & Roles',
+                units: 'Learning Units',
+                sessions: 'Sessions',
+                reports: 'Audit Logs'
+            };
+            document.getElementById('headerTitle').innerText = titles[viewName] || viewName;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleNotifications() {
+            document.getElementById('notifDropdown').classList.toggle('hidden');
+        }
+
+        // Modals
+        function openUnitModal() {
+            document.getElementById('unitModal').classList.remove('hidden');
+            document.getElementById('unitModal').classList.add('flex');
+        }
+        function closeUnitModal() {
+            document.getElementById('unitModal').classList.add('hidden');
+            document.getElementById('unitModal').classList.remove('flex');
+        }
+        function createNewUnit() {
+            closeUnitModal();
+            const title = document.getElementById('newUnitTitle').value || "New Unit";
+            const desc = document.getElementById('newUnitDesc').value || "Description here";
+            const req = document.getElementById('newUnitReq').value || 80;
+
+            adminDb.learning_units.push({
+                id: Date.now(),
+                title: title,
+                description: desc,
+                type: "Core",
+                require_attendance_percent: req
+            });
+            renderAdminUI();
+            showToast('New Learning Unit inserted into DB successfully!');
+        }
+
+        function openSessionModal() {
+            document.getElementById('sessionModal').classList.remove('hidden');
+            document.getElementById('sessionModal').classList.add('flex');
+        }
+        function closeSessionModal() {
+            document.getElementById('sessionModal').classList.add('hidden');
+            document.getElementById('sessionModal').classList.remove('flex');
+        }
+        function createNewSession() {
+            closeSessionModal();
+            const code = document.getElementById('newSessionCode').value;
+            adminDb.attendance_sessions.unshift({
+                id: Date.now(),
+                learning_unit_id: 1,
+                unit_title: "Data Structures",
+                session_code: code,
+                qr_expire_at: "30 Mins"
+            });
+            renderAdminUI();
+            showToast('New Attendance_Session created successfully!');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        window.onload = renderAdminUI;
+    </script>
+</body>
+</html>
